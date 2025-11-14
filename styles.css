@@ -643,6 +643,55 @@ body {
     border-radius: 0;
 }
 
+/* 思考过程样式（monospace，折叠） */
+.reasoning-toggle {
+    background: transparent;
+    border: 1px solid #e9ecef;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: #495057;
+}
+
+.reasoning-content {
+    margin-top: 8px;
+    padding: 10px;
+    background: #f6f8fa;
+    border-left: 3px solid #e9ecef;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    color: #4a4a4a;
+    white-space: pre-wrap;
+    line-height: 1.45;
+    border-radius: 6px;
+}
+
+/* 打字机光标样式 */
+.typing-cursor {
+    display: inline-block;
+    width: 8px;
+    background: #212529;
+    margin-left: 2px;
+    animation: blink-cursor 1s steps(2, start) infinite;
+}
+
+@keyframes blink-cursor {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+.expand-btn {
+    background: transparent;
+    border: 1px solid #e9ecef;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: #495057;
+    margin-top: 8px;
+}
+
+.expand-btn:hover {
+    background: #f1f3f4;
+}
+
 .message.user .message-content pre {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.2);
