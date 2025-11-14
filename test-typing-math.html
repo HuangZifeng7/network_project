@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打字机效果和数学公式测试</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        .message {
+            background: #f0f0f0;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <h1>打字机效果和数学公式测试</h1>
+    
+    <div>
+        <button onclick="testTyping()">测试打字机效果</button>
+        <button onclick="testMath()">测试数学公式</button>
+        <button onclick="testBoth()">测试两者结合</button>
+        <button onclick="clearMessages()">清空</button>
+    </div>
+    
+    <div id="messages"></div>
+
+    <script>
+        const messagesDiv = document.getElementById('messages');
+
+        function clearMessages() {
+            messagesDiv.innerHTML = '';
+        }
+
+        async function typewriterEffect(element, content) {
+            element.innerHTML = '';
+            const speed = 20;
+            
+            for (let i = 0; i < content.length; i++) {
+                element.innerHTML += content[i];
+                
+                // 每50个字符渲染一次数学公式
+                if (i % 50 === 0 || i === content.length - 1) {
+                    renderMath(element);
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, speed));
+            }
+            
+            // 最后再渲染一次
+            renderMath(element);
+        }
+
+        function renderMath(element) {
+            if (typeof renderMathInElement !== 'undefined') {
+                try {
+                    renderMathInElement(element, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '\\[', right: '\\]', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false}
+                        ],
+                        throwOnError: false
+                    });
+                } catch (e) {
+                    console.error('渲染失败:', e);
+                }
+            }
+        }
+
+        function testTyping() {
+            const div = document.createElement('div');
+            div.className = 'message';
+            messagesDiv.appendChild(div);
+            
+            const text = '这是一个打字机效果的测试。文字会一个一个地显示出来，就像有人在打字一样。';
+            typewriterEffect(div, text);
+        }
+
+        function testMath() {
+            const div = document.createElement('div');
+            div.className = 'message';
+            div.innerHTML = '泊松方程是：\\[ \\nabla^2 u = f \\]<br>爱因斯坦质能方程：\\( E = mc^2 \\)';
+            messagesDiv.appendChild(div);
+            renderMath(div);
+        }
+
+        function testBoth() {
+            const div = document.createElement('div');
+            div.className = 'message';
+            messagesDiv.appendChild(div);
+            
+            const text = '泊松方程是一个在数学物理中非常重要的偏微分方程，它在描述各种物理现象中扮演着核心角色，特别是在电磁学、热传导、流体力学和量子力学等领域。泊松方程的一般形式如下：\\[ \\nabla^2 u = f \\]其中：- \\( u \\) 是一个标量函数，表示我们想要求解的物理量，如电势、温度或压力等。- \\( \\nabla^2 \\) 是拉普拉斯算子，它是一个二阶微分算子，用于计算函数的拉普拉斯算子值，也称为拉普拉斯算子或拉普拉斯符号。- \\( f \\) 是一个源项，表示在求解区域内存在的源或分布。';
+            typewriterEffect(div, text);
+        }
+    </script>
+</body>
+</html>

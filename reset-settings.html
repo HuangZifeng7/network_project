@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重置设置</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 100px auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .danger {
+            background: #dc3545;
+        }
+        .danger:hover {
+            background: #c82333;
+        }
+        .success {
+            background: #28a745;
+        }
+        .info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            color: #333;
+            border: 1px solid #dee2e6;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result.success-msg {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 重置应用设置</h1>
+        
+        <div class="info">
+            <h3>当前设置：</h3>
+            <div id="currentSettings" style="text-align: left; font-family: monospace; font-size: 14px;"></div>
+        </div>
+
+        <button onclick="resetToZhipu()" class="success">
+            ✅ 重置为智谱AI（推荐）
+        </button>
+        
+        <button onclick="resetAll()" class="danger">
+            🗑️ 清除所有设置
+        </button>
+
+        <div id="result" class="result"></div>
+
+        <div style="margin-top: 30px;">
+            <a href="index.html" style="color: #007bff; text-decoration: none;">
+                ← 返回主应用
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function displayCurrentSettings() {
+            const settings = {
+                'API密钥': localStorage.getItem('gpt_api_key') || '未设置',
+                'API地址': localStorage.getItem('gpt_api_url') || '未设置',
+                '使用代理': localStorage.getItem('gpt_use_proxy') || 'false',
+                '当前模型': localStorage.getItem('gpt_model') || '未设置',
+                '温度': localStorage.getItem('gpt_temperature') || '未设置',
+                '最大令牌': localStorage.getItem('gpt_max_tokens') || '未设置'
+            };
+
+            let html = '';
+            for (const [key, value] of Object.entries(settings)) {
+                const displayValue = key === 'API密钥' && value !== '未设置' 
+                    ? value.substring(0, 20) + '...' 
+                    : value;
+                html += `<div><strong>${key}:</strong> ${displayValue}</div>`;
+            }
+            document.getElementById('currentSettings').innerHTML = html;
+        }
+
+        function showResult(message, isSuccess = true) {
+            const result = document.getElementById('result');
+            result.className = 'result show ' + (isSuccess ? 'success-msg' : 'error-msg');
+            result.textContent = message;
+            
+            setTimeout(() => {
+                displayCurrentSettings();
+            }, 500);
+        }
+
+        function resetToZhipu() {
+            // 设置智谱AI的默认配置
+            localStorage.setItem('gpt_api_key', 'a5a2b748568b441faa220fc330a64a75.ovQ1K8Dysx1G2Z93');
+            localStorage.setItem('gpt_api_url', 'https://open.bigmodel.cn/api/paas/v4');
+            localStorage.setItem('gpt_use_proxy', 'false');  // 关键：不使用代理
+            localStorage.setItem('gpt_model', 'glm-4-air');
+            localStorage.setItem('gpt_temperature', '0.7');
+            localStorage.setItem('gpt_max_tokens', '2048');
+
+            showResult('✅ 已重置为智谱AI配置（不使用代理）\n现在可以直接使用主应用了！');
+        }
+
+        function resetAll() {
+            if (confirm('确定要清除所有设置吗？这将删除所有保存的配置和聊天记录。')) {
+                localStorage.clear();
+                showResult('✅ 所有设置已清除！');
+            }
+        }
+
+        // 页面加载时显示当前设置
+        window.onload = displayCurrentSettings;
+    </script>
+</body>
+</html>

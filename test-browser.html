@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>浏览器API测试工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .config {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .config-item {
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+        .info { color: #2196f3; }
+        .warning { color: #ff9800; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 浏览器API测试工具</h1>
+        
+        <div class="config">
+            <h3>当前配置：</h3>
+            <div class="config-item">API地址: <strong>https://open.bigmodel.cn/api/paas/v4/chat/completions</strong></div>
+            <div class="config-item">API密钥: <strong>a5a2b748568b441faa220fc330a64a75.ovQ1K8Dysx1G2Z93</strong></div>
+            <div class="config-item">模型: <strong>glm-4-air</strong></div>
+        </div>
+
+        <button id="testBtn" onclick="testAPI()">🚀 测试连接</button>
+        <button onclick="clearOutput()">🗑️ 清空输出</button>
+
+        <div id="output"></div>
+    </div>
+
+    <script>
+        const API_KEY = 'a5a2b748568b441faa220fc330a64a75.ovQ1K8Dysx1G2Z93';
+        const API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+        const MODEL = 'glm-4-air';
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type;
+            output.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        async function testAPI() {
+            const btn = document.getElementById('testBtn');
+            btn.disabled = true;
+            clearOutput();
+
+            log('=== 开始测试智谱AI连接 ===', 'info');
+            log('API地址: ' + API_URL, 'info');
+            log('模型: ' + MODEL, 'info');
+            log('', 'info');
+
+            const requestBody = {
+                model: MODEL,
+                messages: [
+                    { role: 'user', content: '你好，这是一条测试消息。' }
+                ],
+                temperature: 0.7,
+                top_p: 0.7,
+                max_tokens: 100,
+                stream: false
+            };
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_KEY}`,
+                'Accept': 'application/json'
+            };
+
+            log('请求头:', 'info');
+            log(JSON.stringify(headers, null, 2), 'info');
+            log('', 'info');
+
+            log('请求体:', 'info');
+            log(JSON.stringify(requestBody, null, 2), 'info');
+            log('', 'info');
+
+            log('发送请求...', 'warning');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(requestBody),
+                    mode: 'cors',
+                    credentials: 'omit'
+                });
+
+                log('', 'info');
+                log(`响应状态: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                log('', 'info');
+
+                const contentType = response.headers.get('content-type');
+                log(`响应类型: ${contentType}`, 'info');
+                log('', 'info');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log('错误响应:', 'error');
+                    log(errorText, 'error');
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                log('响应数据:', 'success');
+                log(JSON.stringify(data, null, 2), 'success');
+                log('', 'info');
+
+                if (data.choices && data.choices[0]) {
+                    log('✅ 测试成功！', 'success');
+                    log('AI回复: ' + data.choices[0].message.content, 'success');
+                    
+                    if (data.usage) {
+                        log('', 'info');
+                        log('使用统计:', 'info');
+                        log(`- 输入令牌: ${data.usage.prompt_tokens}`, 'info');
+                        log(`- 输出令牌: ${data.usage.completion_tokens}`, 'info');
+                        log(`- 总令牌: ${data.usage.total_tokens}`, 'info');
+                    }
+                } else {
+                    log('⚠️ 响应格式异常', 'warning');
+                }
+
+            } catch (error) {
+                log('', 'info');
+                log('❌ 测试失败！', 'error');
+                log('错误类型: ' + error.name, 'error');
+                log('错误信息: ' + error.message, 'error');
+                log('', 'info');
+
+                if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    log('可能的原因:', 'warning');
+                    log('1. CORS跨域限制', 'warning');
+                    log('2. 网络连接问题', 'warning');
+                    log('3. API地址不正确', 'warning');
+                    log('', 'info');
+                    log('解决建议:', 'info');
+                    log('1. 检查浏览器控制台的Network标签', 'info');
+                    log('2. 查看具体的CORS错误信息', 'info');
+                    log('3. 确认API服务是否支持浏览器直接访问', 'info');
+                } else if (error.message.includes('401') || error.message.includes('unauthorized')) {
+                    log('可能的原因:', 'warning');
+                    log('1. API密钥不正确', 'warning');
+                    log('2. API密钥已过期', 'warning');
+                    log('3. 账户余额不足', 'warning');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // 页面加载时显示提示
+        window.onload = function() {
+            log('准备就绪，点击"测试连接"按钮开始测试', 'info');
+            log('', 'info');
+            log('💡 提示：', 'warning');
+            log('- 测试过程中请打开浏览器开发者工具（F12）', 'warning');
+            log('- 查看Console和Network标签获取详细信息', 'warning');
+            log('- 如果出现CORS错误，说明需要使用代理模式', 'warning');
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT-5 智能助手 (CORS代理版)</title>
+    
+    <!-- MathJax 数学公式渲染 -->
+    <script>
+    MathJax = {
+        tex: {
+            inlineMath: [['\\(', '\\)'], ['$', '$']],
+            displayMath: [['\\[', '\\]'], ['$$', '$$']],
+            processEscapes: true
+        }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container" style="max-width: 900px; margin: 20px auto; background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); height: 90vh; display: flex; flex-direction: column;">
+        
+        <div style="padding: 20px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 16px 16px 0 0;">
+            <h1 style="margin: 0; font-size: 24px;">🤖 GPT-5 智能助手</h1>
+            <p style="margin: 8px 0 0 0; opacity: 0.9; font-size: 14px;">支持数学公式渲染 · 使用CORS代理</p>
+        </div>
+
+        <div id="chatArea" style="flex: 1; padding: 20px; overflow-y: auto; background: #f8f9fa;">
+            <div style="text-align: center; padding: 40px 20px; color: #6c757d;">
+                <h2 style="color: #667eea; margin-bottom: 12px;">欢迎使用 GPT-5 智能助手</h2>
+                <p>支持数学公式渲染，例如：</p>
+                <p>\( E=mc^2 \)</p>
+                <p>\[ \nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0} \]</p>
+                <p style="margin-top: 20px; font-size: 12px;">使用公共CORS代理服务，无需本地服务器</p>
+            </div>
+        </div>
+
+        <div style="padding: 20px; background: white; border-top: 1px solid #e9ecef; border-radius: 0 0 16px 16px;">
+            <div style="display: flex; gap: 12px; background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 12px; padding: 12px;">
+                <textarea id="messageInput" placeholder="输入您的消息..." rows="1" style="flex: 1; border: none; background: transparent; resize: none; font-size: 14px; outline: none; font-family: inherit; max-height: 120px;"></textarea>
+                <button id="sendBtn" onclick="sendMessage()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px;">发送</button>
+            </div>
+            <div style="margin-top: 8px; font-size: 12px; color: #6c757d; display: flex; justify-content: space-between;">
+                <span>使用 CORS 代理模式</span>
+                <span id="status">就绪</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messages = [];
+        
+        // 配置
+        const config = {
+            apiUrl: 'https://agentrouter.org/v1/chat/completions',
+            apiKey: 'sk-p2o5VjSZlevg2SD6xWWK5HrpbWDDINrcfLfSIALXowA3TTMm',
+            model: 'gpt-3.5-turbo',
+            // 使用公共CORS代理
+            corsProxies: [
+                'https://cors-anywhere.herokuapp.com/',
+                'https://api.allorigins.win/raw?url=',
+                'https://corsproxy.io/?'
+            ],
+            currentProxyIndex: 0
+        };
+
+        function setStatus(text, color = '#6c757d') {
+            const status = document.getElementById('status');
+            status.textContent = text;
+            status.style.color = color;
+        }
+
+        function addMessage(role, content) {
+            const chatArea = document.getElementById('chatArea');
+            const welcome = chatArea.querySelector('[style*="text-align: center"]');
+            if (welcome) welcome.remove();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = 'margin-bottom: 16px; display: flex; gap: 12px;' + (role === 'user' ? 'flex-direction: row-reverse;' : '');
+            
+            const avatar = document.createElement('div');
+            avatar.style.cssText = 'width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;';
+            avatar.style.background = role === 'user' ? '#007bff' : '#667eea';
+            avatar.style.color = 'white';
+            avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.style.cssText = 'max-width: 70%; padding: 12px 16px; border-radius: 16px; line-height: 1.6;';
+            if (role === 'user') {
+                contentDiv.style.background = '#007bff';
+                contentDiv.style.color = 'white';
+                contentDiv.style.borderBottomRightRadius = '4px';
+            } else {
+                contentDiv.style.background = 'white';
+                contentDiv.style.color = '#212529';
+                contentDiv.style.border = '1px solid #e9ecef';
+                contentDiv.style.borderBottomLeftRadius = '4px';
+            }
+            contentDiv.innerHTML = content;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            // 渲染数学公式
+            if (window.MathJax) {
+                MathJax.typesetPromise([contentDiv]).catch(err => console.log('MathJax error:', err));
+            }
+        }
+
+        function showTyping() {
+            const chatArea = document.getElementById('chatArea');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.style.cssText = 'margin-bottom: 16px; display: flex; gap: 12px;';
+            typingDiv.innerHTML = `
+                <div style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: #667eea; color: white;">🤖</div>
+                <div style="display: flex; gap: 4px; padding: 12px 16px; background: white; border: 1px solid #e9ecef; border-radius: 16px;">
+                    <div style="width: 8px; height: 8px; border-radius: 50%; background: #6c757d; animation: typing 1.4s infinite;"></div>
+                    <div style="width: 8px; height: 8px; border-radius: 50%; background: #6c757d; animation: typing 1.4s 0.2s infinite;"></div>
+                    <div style="width: 8px; height: 8px; border-radius: 50%; background: #6c757d; animation: typing 1.4s 0.4s infinite;"></div>
+                </div>
+            `;
+            chatArea.appendChild(typingDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.remove();
+        }
+
+        async function callAPIWithProxy(proxyUrl, targetUrl, options) {
+            const url = proxyUrl + encodeURIComponent(targetUrl);
+            console.log('尝试代理:', proxyUrl);
+            
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: options.body
+            });
+
+            return response;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            messages.push({ role: 'user', content: message });
+            input.value = '';
+
+            showTyping();
+            setStatus('发送中...', '#007bff');
+            document.getElementById('sendBtn').disabled = true;
+
+            const requestBody = JSON.stringify({
+                model: config.model,
+                messages: messages,
+                temperature: 0.7,
+                max_tokens: 2000
+            });
+
+            try {
+                // 方法1: 直接尝试
+                console.log('尝试直接连接...');
+                let response = await fetch(config.apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${config.apiKey}`
+                    },
+                    body: requestBody
+                }).catch(err => {
+                    console.log('直接连接失败:', err.message);
+                    return null;
+                });
+
+                // 方法2: 如果直接失败，尝试CORS代理
+                if (!response || !response.ok) {
+                    console.log('尝试使用CORS代理...');
+                    
+                    // 使用 allorigins 代理
+                    const proxyUrl = 'https://api.allorigins.win/raw?url=';
+                    response = await fetch(proxyUrl + encodeURIComponent(config.apiUrl), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            headers: {
+                                'Authorization': `Bearer ${config.apiKey}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: requestBody
+                        })
+                    });
+                }
+
+                hideTyping();
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('API错误响应:', errorText);
+                    throw new Error(`HTTP ${response.status}: ${errorText.substring(0, 200)}`);
+                }
+
+                const data = await response.json();
+                console.log('API响应:', data);
+
+                if (data.choices && data.choices[0]) {
+                    const assistantMessage = data.choices[0].message.content;
+                    addMessage('assistant', assistantMessage);
+                    messages.push({ role: 'assistant', content: assistantMessage });
+                    setStatus('就绪', '#28a745');
+                } else {
+                    throw new Error('响应格式不正确');
+                }
+
+            } catch (error) {
+                hideTyping();
+                console.error('发送失败:', error);
+                
+                let errorMsg = `❌ 错误: ${error.message}<br><br>`;
+                errorMsg += `<strong>建议解决方案：</strong><br>`;
+                errorMsg += `1. 使用 <code>simple-chat.html</code> 并安装浏览器CORS扩展<br>`;
+                errorMsg += `2. 启动本地代理服务器: <code>npm start</code><br>`;
+                errorMsg += `3. 检查API密钥和网络连接<br>`;
+                errorMsg += `4. 查看浏览器控制台获取详细错误信息`;
+                
+                addMessage('assistant', errorMsg);
+                setStatus('错误', '#dc3545');
+            } finally {
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        // 回车发送
+        document.getElementById('messageInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 自动调整输入框高度
+        document.getElementById('messageInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes typing {
+                0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+                30% { transform: translateY(-10px); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        console.log('GPT-5 智能助手已就绪');
+        console.log('API地址:', config.apiUrl);
+        console.log('模型:', config.model);
+    </script>
+</body>
+</html>

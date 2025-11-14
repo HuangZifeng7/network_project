@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT-5 AI 助手</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- KaTeX 数学公式渲染 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css"
+        integrity="sha384-MyGuxEOUjG3oKCiJ5meKr9L2LdGlIsMO2sGOInS2rBqKHzKfgSwVqInArootjCF0" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"
+        integrity="sha384-hIoBPJ1rTjC/S+goD262Pchb2c3L/Q/KxrVoMsdkxQVvsg5P3R1vPhB2sC6/0fCw"
+        crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"
+        integrity="sha384-43SfuLdV5oThSN+A1l2FNouRtDmyDS1/vDzXvS6FqC8L1B+iL9U7T/wGk2J/D/8w"
+        crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-robot"></i> AI 智能助手</h2>
+            </div>
+
+            <div class="chat-history">
+                <div class="history-header">
+                    <h3>聊天记录</h3>
+                    <button id="newChatBtn" class="new-chat-btn">
+                        <i class="fas fa-plus"></i> 新对话
+                    </button>
+                </div>
+                <div id="chatList" class="chat-list">
+                    <!-- 聊天记录将在这里显示 -->
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button id="settingsBtn" class="settings-btn">
+                    <i class="fas fa-cog"></i> 设置
+                </button>
+            </div>
+        </div>
+
+        <!-- 主聊天区域 -->
+        <div class="main-chat">
+            <div class="chat-header">
+                <div class="model-selector">
+                    <label for="modelSelect">模型:</label>
+                    <select id="modelSelect">
+                        <optgroup label="智谱 AI 系列">
+                            <option value="glm-4">GLM-4</option>
+                            <option value="glm-4-plus">GLM-4-Plus</option>
+                            <option value="glm-4-air">GLM-4-Air</option>
+                            <option value="glm-4-airx">GLM-4-AirX</option>
+                            <option value="glm-4-flash">GLM-4-Flash</option>
+                            <option value="glm-3-turbo">GLM-3-Turbo</option>
+                        </optgroup>
+                        <optgroup label="通用模型">
+                            <option value="gpt-4">GPT-4</option>
+                            <option value="gpt-3.5-turbo">GPT-3.5-Turbo</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="chat-controls">
+                    <button id="exportBtn" class="control-btn">
+                        <i class="fas fa-download"></i> 导出
+                    </button>
+                    <button id="clearBtn" class="control-btn">
+                        <i class="fas fa-trash"></i> 清空
+                    </button>
+                </div>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+                <div class="welcome-message">
+                    <div class="welcome-content">
+                        <i class="fas fa-robot welcome-icon"></i>
+                        <h3>欢迎使用 AI 智能助手</h3>
+                        <p>我可以帮助您进行对话、回答问题、创作内容等。支持智谱AI、ChatGPT等多种模型。请在下方输入您的问题开始对话。</p>
+
+                        <div class="quick-actions">
+                            <button class="quick-btn" data-prompt="帮我写一篇关于人工智能的文章">
+                                <i class="fas fa-pen"></i> 写作助手
+                            </button>
+                            <button class="quick-btn" data-prompt="帮我分析这段代码的问题">
+                                <i class="fas fa-code"></i> 代码分析
+                            </button>
+                            <button class="quick-btn" data-prompt="帮我翻译以下内容">
+                                <i class="fas fa-language"></i> 翻译助手
+                            </button>
+                            <button class="quick-btn" data-prompt="帮我制定一个学习计划">
+                                <i class="fas fa-graduation-cap"></i> 学习规划
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-container">
+                    <textarea id="messageInput" placeholder="输入您的消息..." rows="1"></textarea>
+                    <div class="input-actions">
+                        <button id="attachBtn" class="attach-btn" title="附件">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <button id="sendBtn" class="send-btn" title="发送">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="input-footer">
+                    <span class="char-count">0 / 4000</span>
+                    <span class="model-info">使用 GLM-4-Air 模型</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置模态框 -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>设置</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label for="apiKeyInput">API 密钥:</label>
+                    <input type="password" id="apiKeyInput" placeholder="请输入您的 API 密钥">
+                </div>
+                <div class="setting-group">
+                    <label for="apiUrlInput">API 地址:</label>
+                    <input type="url" id="apiUrlInput" placeholder="例如: https://your-api-domain.com/v1">
+                    <div class="api-presets">
+                        <small style="color: #6c757d; font-size: 12px;">常用API服务:</small>
+                        <div class="preset-buttons">
+                            <button type="button" class="preset-btn"
+                                data-url="https://open.bigmodel.cn/api/paas/v4">智谱AI</button>
+                            <button type="button" class="preset-btn"
+                                data-url="https://agentrouter.org">AgentRouter</button>
+                            <button type="button" class="preset-btn"
+                                data-url="https://api.chatanywhere.tech/v1">ChatAnywhere</button>
+                            <button type="button" class="preset-btn" data-url="http://localhost:3001/api">本地代理</button>
+                        </div>
+                    </div>
+                    <small style="color: #6c757d; font-size: 12px; margin-top: 8px; display: block;">
+                        请输入完整的API基础地址，通常以 /v1 结尾
+                    </small>
+                </div>
+
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="useProxyMode" style="margin-right: 8px;">
+                        使用代理模式（解决CORS问题）
+                    </label>
+                    <small style="color: #6c757d; font-size: 12px; margin-top: 4px; display: block;">
+                        ⚠️ 智谱AI通常不需要代理，请保持关闭状态。<br>
+                        只有在使用AgentRouter等服务时才需要启用。<br>
+                        启用前必须先运行 start-proxy.bat
+                    </small>
+                </div>
+                <div class="setting-group">
+                    <label for="temperatureSlider">创造性 (Temperature):</label>
+                    <input type="range" id="temperatureSlider" min="0" max="2" step="0.1" value="0.7">
+                    <span id="temperatureValue">0.7</span>
+                </div>
+                <div class="setting-group">
+                    <label for="maxTokensInput">最大令牌数:</label>
+                    <input type="number" id="maxTokensInput" value="2048" min="1" max="4096">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="testConnectionBtn" class="test-btn">测试连接</button>
+                <button id="saveSettingsBtn" class="save-btn">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
